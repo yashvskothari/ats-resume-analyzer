@@ -1,5 +1,8 @@
-
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { analyzeResume } from "../services/resumeService";
+import { getErrorMessage } from "../services/api";
+import { refreshRemoteHistory, saveAnalysis } from "../hooks/useHistory";
 import {
   UploadCloud,
   FileText,
@@ -20,11 +23,14 @@ const ALLOWED_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
-// Node.js backend URL
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const GENERIC_TYPES = [
+  "application/octet-stream",
+  "application/zip",
+  "application/x-zip-compressed",
+];
 
 export default function ResumeAnalyzer() {
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -32,20 +38,23 @@ export default function ResumeAnalyzer() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<unknown>(null);
 
   const handleFile = (selectedFile?: File) => {
     if (!selectedFile) return;
 
     setError("");
     setMessage("");
-    setAnalysisResult(null);
+    
 
     const extension = selectedFile.name.split(".").pop()?.toLowerCase();
 
+    // Browsers often report an empty or generic MIME type for .docx, so the
+    // extension is the gate; the backend verifies the real file signature.
     if (
-      !ALLOWED_TYPES.includes(selectedFile.type) ||
-      !["pdf", "docx"].includes(extension || "")
+      !["pdf", "docx"].includes(extension || "") ||
+      (selectedFile.type !== "" &&
+        !ALLOWED_TYPES.includes(selectedFile.type) &&
+        !GENERIC_TYPES.includes(selectedFile.type))
     ) {
       setError("Please upload a valid PDF or DOCX resume.");
       return;
@@ -71,7 +80,7 @@ export default function ResumeAnalyzer() {
 
     setError("");
     setMessage("");
-    setAnalysisResult(null);
+    
 
     if (!file) {
       setError("Please upload your resume first.");
@@ -85,51 +94,22 @@ export default function ResumeAnalyzer() {
 
     try {
       setLoading(true);
-      setMessage("Uploading your resume and extracting information...");
+      setMessage("Parsing your resume and matching it to the job...");
 
-      // Create multipart form data
-      const formData = new FormData();
+      const { data, analysisId } = await analyzeResume(file, jobDescription);
 
-      // IMPORTANT: Backend expects the field name "file"
-      formData.append("file", file);
-
-      // Send resume to Node.js backend
-      const response = await fetch(
-        `${API_URL}/api/v1/resume/parse`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Resume processing failed."
-        );
-      }
-
-      setAnalysisResult(result.data);
-      setMessage("Resume parsed successfully!");
-
-    } catch (err) {
-      console.error("Resume analysis error:", err);
-
-      if (err instanceof TypeError) {
-        setError(
-          "Unable to connect to the backend. Make sure your Node.js and Python servers are running."
-        );
+      if (analysisId) {
+        // Saved to the signed-in user's account by the backend.
+        void refreshRemoteHistory();
+        navigate(`/results/${analysisId}`);
       } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Something went wrong while processing your resume."
-        );
+        // Signed out, or the server could not save: keep it in this browser.
+        const saved = saveAnalysis(file.name, jobDescription, data);
+        navigate(`/results/${saved.id}`);
       }
-
+    } catch (err) {
+      setError(getErrorMessage(err));
       setMessage("");
-
     } finally {
       setLoading(false);
     }
@@ -148,15 +128,15 @@ export default function ResumeAnalyzer() {
 
       {/* Page heading */}
       <section>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C5F36A]">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-text">
           Resume Intelligence
         </p>
 
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#F0F1E9]">
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">
           Resume Analyzer
         </h1>
 
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#929B90]">
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
           Upload your resume and compare it with a target job description.
           Discover your strengths, missing skills, and opportunities to
           improve your profile.
@@ -166,19 +146,19 @@ export default function ResumeAnalyzer() {
       <form onSubmit={handleSubmit} className="space-y-6">
 
         {/* Resume upload */}
-        <section className="rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:p-8">
+        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
 
           <div className="mb-6 flex items-center gap-3">
-            <div className="rounded-lg bg-[#293128] p-2.5 text-[#C5F36A]">
+            <div className="rounded-lg bg-surface-2 p-2.5 text-fg">
               <FileText size={20} />
             </div>
 
             <div>
-              <h2 className="font-semibold text-[#F0F1E9]">
+              <h2 className="font-semibold text-fg">
                 Upload your resume
               </h2>
 
-              <p className="mt-1 text-xs text-[#858D84]">
+              <p className="mt-1 text-xs text-muted">
                 Step 01 · Select your document
               </p>
             </div>
@@ -193,42 +173,42 @@ export default function ResumeAnalyzer() {
                 event.preventDefault();
                 handleFile(event.dataTransfer.files[0]);
               }}
-              className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#59634F] bg-[#202620] px-5 py-12 text-center transition hover:border-[#C5F36A] hover:bg-[#252D24]"
+              className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-bg px-5 py-12 text-center transition hover:border-accent hover:bg-surface-2"
             >
-              <div className="mb-4 rounded-xl bg-[#303B2B] p-4 text-[#C5F36A]">
+              <div className="mb-4 rounded-xl bg-surface-2 p-4 text-fg">
                 <UploadCloud size={30} />
               </div>
 
-              <p className="text-sm font-semibold text-[#F0F1E9]">
+              <p className="text-sm font-semibold text-fg">
                 Drag and drop your resume here
               </p>
 
-              <p className="mt-2 text-xs text-[#858D84]">
+              <p className="mt-2 text-xs text-muted">
                 or click to browse files
               </p>
 
-              <span className="mt-5 rounded-md border border-[#41483F] px-3 py-1.5 text-xs text-[#A5ADA2]">
+              <span className="mt-5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
                 Browse files
               </span>
 
-              <p className="mt-4 text-[11px] text-[#737D72]">
+              <p className="mt-4 text-[11px] text-muted">
                 Supported formats: PDF, DOCX · Maximum size: 10 MB
               </p>
             </button>
           ) : (
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-[#48513F] bg-[#252D24] p-4">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border-strong bg-surface-2 p-4">
 
               <div className="flex min-w-0 items-center gap-3">
-                <div className="rounded-lg bg-[#303B2B] p-3 text-[#C5F36A]">
+                <div className="rounded-lg bg-surface p-3 text-fg">
                   <FileCheck2 size={22} />
                 </div>
 
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#F0F1E9]">
+                  <p className="truncate text-sm font-medium text-fg">
                     {file.name}
                   </p>
 
-                  <p className="mt-1 text-xs text-[#929B90]">
+                  <p className="mt-1 text-xs text-text">
                     {formatFileSize(file.size)} · Ready for analysis
                   </p>
                 </div>
@@ -242,13 +222,13 @@ export default function ResumeAnalyzer() {
                   setFile(null);
                   setError("");
                   setMessage("");
-                  setAnalysisResult(null);
+                  
 
                   if (fileInputRef.current) {
                     fileInputRef.current.value = "";
                   }
                 }}
-                className="rounded-lg p-2 text-[#A5ADA2] hover:bg-[#402D29] hover:text-[#E5A08A] disabled:opacity-40"
+                className="rounded-lg p-2 text-text hover:bg-surface hover:text-fg disabled:opacity-40"
               >
                 <X size={18} />
               </button>
@@ -269,19 +249,19 @@ export default function ResumeAnalyzer() {
         </section>
 
         {/* Job description */}
-        <section className="rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:p-8">
+        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
 
           <div className="mb-6 flex items-center gap-3">
-            <div className="rounded-lg bg-[#293128] p-2.5 text-[#C5F36A]">
+            <div className="rounded-lg bg-surface-2 p-2.5 text-fg">
               <BriefcaseBusiness size={20} />
             </div>
 
             <div>
-              <h2 className="font-semibold text-[#F0F1E9]">
+              <h2 className="font-semibold text-fg">
                 Job Description
               </h2>
 
-              <p className="mt-1 text-xs text-[#858D84]">
+              <p className="mt-1 text-xs text-muted">
                 Step 02 · Define your target role
               </p>
             </div>
@@ -291,7 +271,7 @@ export default function ResumeAnalyzer() {
 
             <label
               htmlFor="job-description"
-              className="text-sm font-medium text-[#D7DCD2]"
+              className="text-sm font-medium text-fg"
             >
               Paste the complete job description
             </label>
@@ -304,17 +284,17 @@ export default function ResumeAnalyzer() {
                 setJobDescription(event.target.value);
                 setError("");
                 setMessage("");
-                setAnalysisResult(null);
+                
               }}
               placeholder={`Paste the job description here...
 
 Example:
 We are looking for a React Developer with experience in JavaScript, TypeScript, REST APIs, Git, and responsive web development...`}
               rows={10}
-              className="w-full resize-y rounded-lg border border-[#41483F] bg-[#151A16] px-4 py-4 text-sm leading-6 text-[#E7EADF] outline-none placeholder:text-[#687267] transition focus:border-[#A8CE65]"
+              className="w-full resize-y rounded-lg border border-border bg-bg px-4 py-4 text-sm leading-6 text-fg outline-none placeholder:text-muted transition focus:border-accent"
             />
 
-            <div className="flex justify-between text-xs text-[#737D72]">
+            <div className="flex justify-between text-xs text-muted">
               <span>
                 {jobDescription.trim()
                   ? jobDescription.trim().split(/\s+/).length
@@ -330,44 +310,44 @@ We are looking for a React Developer with experience in JavaScript, TypeScript, 
 
         {/* Error and success messages */}
         {error && (
-          <div className="flex items-start gap-3 rounded-lg border border-[#70453B] bg-[#35251F] p-4 text-sm text-[#E5A08A]">
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+          <div className="flex items-start gap-3 rounded-lg border border-muted bg-surface-2 p-4 text-sm text-fg">
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-fg" />
             {error}
           </div>
         )}
 
         {message && (
-          <div className="flex items-start gap-3 rounded-lg border border-[#48513F] bg-[#252D24] p-4 text-sm text-[#C5F36A]">
+          <div className="flex items-start gap-3 rounded-lg border border-border-strong bg-surface-2 p-4 text-sm text-fg">
             {loading ? (
-              <LoaderCircle size={18} className="mt-0.5 shrink-0 animate-spin" />
+              <LoaderCircle size={18} className="mt-0.5 shrink-0 animate-spin text-fg" />
             ) : (
-              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-fg" />
             )}
             {message}
           </div>
         )}
 
         {/* Analysis action */}
-        <section className="flex flex-col justify-between gap-5 rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center">
 
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles size={17} className="text-[#C5F36A]" />
+              <Sparkles size={17} className="text-fg" />
 
-              <h3 className="text-sm font-semibold text-[#F0F1E9]">
+              <h3 className="text-sm font-semibold text-fg">
                 Ready to evaluate your resume?
               </h3>
             </div>
 
-            <p className="mt-2 text-xs leading-5 text-[#858D84]">
-              Your resume will be processed by the ATS extraction engine.
+            <p className="mt-2 text-xs leading-5 text-muted">
+              Your resume is parsed, matched against the job description and scored.
             </p>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#C5F36A] px-6 py-3 text-sm font-semibold text-[#171A18] transition hover:bg-[#D5FF83] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-fg px-6 py-3 text-sm font-semibold text-bg transition hover:bg-fg/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <>
@@ -386,33 +366,7 @@ We are looking for a React Developer with experience in JavaScript, TypeScript, 
 
       </form>
 
-      {/* Parsed resume response */}
-      {analysisResult !== null && (
-        <section className="space-y-4 rounded-xl border border-[#48513F] bg-[#1B201C] p-6 sm:p-8">
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C5F36A]">
-              AI Engine Response
-            </p>
-
-            <h2 className="mt-2 text-xl font-semibold text-[#F0F1E9]">
-              Extracted Resume Data
-            </h2>
-
-            <p className="mt-2 text-sm text-[#929B90]">
-              Your resume has been successfully processed. The following
-              information was returned by the Python AI engine.
-            </p>
-          </div>
-
-          <pre className="max-h-150 overflow-auto rounded-lg border border-[#343B32] bg-[#111612] p-4 text-xs leading-6 text-[#C5F36A]">
-            {JSON.stringify(analysisResult, null, 2)}
-          </pre>
-
-        </section>
-      )}
-
-      <p className="text-center text-xs text-[#737D72]">
+      <p className="text-center text-xs text-muted">
         Your documents are processed by the ATS.Lens backend.
       </p>
 

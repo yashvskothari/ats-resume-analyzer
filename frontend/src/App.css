@@ -1,3 +1,21 @@
+:root {
+  --bg: #242628;
+  --surface: #2f3235;
+  --surface-elevated: #383b3f;
+  --pill-bg: #d8dce0;
+  --pill-hover: #eceff2;
+  --text-h: #f3f5f7;
+  --text: #c2c7cc;
+  --text-muted: #8e959c;
+  --border: #5c6268;
+  --border-strong: #d0d4d8;
+  --accent: #e6e9ec;
+  --accent-bg: #34373b;
+  --accent-border: #b8bec4;
+  --social-bg: #2f3235;
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
@@ -5,14 +23,15 @@
   color: var(--accent);
   background: var(--accent-bg);
   border: 2px solid transparent;
-  transition: border-color 0.3s;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
   margin-bottom: 24px;
 
   &:hover {
+    background: var(--surface-elevated);
     border-color: var(--accent-border);
   }
   &:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--border-strong);
     outline-offset: 2px;
   }
 }
@@ -63,6 +82,8 @@
   place-content: center;
   place-items: center;
   flex-grow: 1;
+  background: var(--bg);
+  color: var(--text);
 
   @media (max-width: 1024px) {
     padding: 32px 20px 24px;
@@ -72,6 +93,7 @@
 
 #next-steps {
   display: flex;
+  background: var(--surface);
   border-top: 1px solid var(--border);
   text-align: left;
 
@@ -87,6 +109,7 @@
     margin-bottom: 16px;
     width: 22px;
     height: 22px;
+    color: var(--text-h);
   }
 
   @media (max-width: 1024px) {
@@ -120,14 +143,17 @@
     font-size: 16px;
     border-radius: 6px;
     background: var(--social-bg);
+    border: 1px solid var(--border);
     display: flex;
     padding: 6px 12px;
     align-items: center;
     gap: 8px;
     text-decoration: none;
-    transition: box-shadow 0.3s;
+    transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
 
     &:hover {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
       box-shadow: var(--shadow);
     }
     .button-icon {
@@ -155,6 +181,7 @@
 
 #spacer {
   height: 88px;
+  background: var(--bg);
   border-top: 1px solid var(--border);
   @media (max-width: 1024px) {
     height: 48px;
@@ -175,10 +202,10 @@
 
   &::before {
     left: 0;
-    border-left-color: var(--border);
+    border-left-color: var(--border-strong);
   }
   &::after {
     right: 0;
-    border-right-color: var(--border);
+    border-right-color: var(--border-strong);
   }
 }

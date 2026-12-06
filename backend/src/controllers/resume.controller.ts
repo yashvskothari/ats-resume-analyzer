@@ -22,15 +22,11 @@ export const analyzeResume = async (
       data: result,
     });
   } catch (error) {
-    console.error("Resume parsing error:", error);
+    console.error("Resume parsing error:", error instanceof Error ? error.name : "unknown");
 
     res.status(502).json({
       success: false,
       message: "Unable to process the resume through the AI engine.",
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown error occurred.",
     });
   }
 };

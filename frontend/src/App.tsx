@@ -1,19 +1,20 @@
-
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import MainLayout from "./components/layout/MainLayout";
 import Dashboard from "./pages/Dashboard";
 import ResumeAnalyzer from "./pages/ResumeAnalyzer";
+import JobDescription from "./pages/JobDescription";
+import AnalysisResults from "./pages/AnalysisResults";
+import History from "./pages/History";
+import Settings from "./pages/Settings";
+import Login from "./pages/Login";
 
-function ComingSoon({ title }: { title: string }) {
+function NotFound() {
   return (
-    <div className="rounded-xl border border-[#343B32] bg-[#1B201C] p-8">
-      <p className="text-xs font-semibold uppercase tracking-widest text-[#C5F36A]">
-        Under development
-      </p>
-      <h1 className="mt-3 text-2xl font-semibold text-[#F0F1E9]">{title}</h1>
-      <p className="mt-2 text-sm text-[#929B90]">
-        This section will be implemented in an upcoming development milestone.
-      </p>
+    <div className="mx-auto max-w-md rounded-xl border border-border bg-surface p-8 text-center">
+      <h1 className="text-2xl font-semibold text-fg">Page not found</h1>
+      <Link to="/" className="mt-4 inline-block text-sm text-accent-strong hover:underline">
+        Back to dashboard
+      </Link>
     </div>
   );
 }
@@ -24,19 +25,13 @@ export default function App() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Dashboard />} />
-<Route path="/analyzer" element={<ResumeAnalyzer />} />
-          <Route
-            path="/job-description"
-            element={<ComingSoon title="Job Description Analyzer" />}
-          />
-          <Route
-            path="/history"
-            element={<ComingSoon title="Analysis History" />}
-          />
-          <Route
-            path="/settings"
-            element={<ComingSoon title="Settings" />}
-          />
+          <Route path="/analyzer" element={<ResumeAnalyzer />} />
+          <Route path="/job-description" element={<JobDescription />} />
+          <Route path="/results/:id" element={<AnalysisResults />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

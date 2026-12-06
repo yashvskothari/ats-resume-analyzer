@@ -270,11 +270,14 @@ http://127.0.0.1:8000/docs
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/v1/resume/parse` | Upload and parse a PDF or DOCX resume |
+| POST | `/api/v1/job/analyze` | Analyze a job description |
+| POST | `/api/v1/match` | Compare parsed resume data and a job description |
+| POST | `/api/v1/analyze` | Full pipeline: parse + match + score + recommendations |
+| GET | `/api/v1/health` | Check service health |
 
-### Planned Endpoints
+The Node.js backend (port 5000) exposes `/api/v1/analyze` (multipart: `file`, `jobDescription`), `/api/v1/job/analyze`, `/api/v1/match` and `/api/health`, and proxies them to the AI engine.
 
-| Method | Endpoint | Description |
-|---|---|---|
+---|---|---|
 | POST | `/api/v1/job/analyze` | Analyze a job description |
 | POST | `/api/v1/match` | Compare resume and job requirements |
 | GET | `/api/v1/health` | Check service health |
@@ -292,14 +295,14 @@ Planned endpoints are subject to implementation and may change.
 - [x] Initialize Python FastAPI AI engine.
 - [x] Implement initial resume parsing pipeline.
 - [ ] Improve parser validation and accuracy.
-- [ ] Build Node.js + Express backend.
-- [ ] Integrate frontend with backend.
-- [ ] Integrate Node.js with Python AI engine.
-- [ ] Develop Job Description Analyzer.
+- [x] Build Node.js + Express backend.
+- [x] Integrate frontend with backend.
+- [x] Integrate Node.js with Python AI engine.
+- [x] Develop Job Description Analyzer.
 - [ ] Integrate spaCy NLP.
 - [ ] Integrate TF-IDF and Sentence Transformers.
-- [ ] Develop ATS Matching Engine.
-- [ ] Implement scoring and explainability.
+- [x] Develop ATS Matching Engine.
+- [x] Implement scoring and explainability.
 - [ ] Integrate PostgreSQL and Prisma.
 - [ ] Implement user authentication and analysis history.
 - [ ] Testing and deployment.
@@ -313,7 +316,7 @@ ATS-Lens follows a professional, minimal and productivity-focused interface.
 Design principles:
 - Structured layouts.
 - Clear visual hierarchy.
-- Solid surfaces and subtle borders.
+- Solid surfaces and subtle borders (dark UI kit: near-black canvas, white primary buttons, pink accent).
 - Minimal decorative effects.
 - Readable typography.
 - Data-focused visualizations.

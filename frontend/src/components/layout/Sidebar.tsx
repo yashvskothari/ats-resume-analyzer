@@ -1,5 +1,4 @@
-
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   FileSearch,
@@ -7,7 +6,10 @@ import {
   History,
   Settings,
   FileText,
+  LogIn,
+  LogOut,
 } from "lucide-react";
+import { signOut, useAuth } from "../../auth/authStore";
 
 const navigation = [
   { name: "Overview", path: "/", icon: LayoutDashboard },
@@ -17,23 +19,27 @@ const navigation = [
 ];
 
 export default function Sidebar() {
+  const auth = useAuth();
+  const user = auth.user;
+  const label = user?.name || user?.email || "Signed in";
+
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-[#303630] bg-[#171A18] px-5 py-6">
+    <aside className="flex min-h-full w-64 shrink-0 flex-col border-r border-border bg-surface px-5 py-6">
       <div className="mb-12 flex items-center gap-3 px-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#C5F36A] text-[#171A18]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fg text-bg">
           <FileText size={22} strokeWidth={2.5} />
         </div>
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-[#F0F1E9]">
-            ATS<span className="text-[#C5F36A]">-</span>Lens
+          <h1 className="text-lg font-bold tracking-tight text-fg">
+            ATS<span className="text-accent">-</span>Lens
           </h1>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-[#858D84]">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-muted">
             Resume Intelligence
           </p>
         </div>
       </div>
 
-      <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#747D73]">
+      <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
         Workspace
       </p>
 
@@ -46,8 +52,8 @@ export default function Sidebar() {
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-[#293128] text-[#C5F36A]"
-                  : "text-[#A5ADA2] hover:bg-[#222823] hover:text-[#F0F1E9]"
+                  ? "bg-accent/15 text-accent-strong"
+                  : "text-text hover:bg-surface-2/60 hover:text-fg"
               }`
             }
           >
@@ -57,29 +63,14 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="mt-auto">
-        <div className="mb-4 rounded-xl border border-[#343B32] bg-[#202620] p-4">
-          <p className="text-xs font-semibold text-[#E7EADF]">
-            Improve your resume
-          </p>
-          <p className="mt-2 text-xs leading-5 text-[#929B90]">
-            Understand your resume, Identify your gaps, Improve your opportunities.
-          </p>
-          <NavLink
-            to="/analyzer"
-            className="mt-4 inline-block text-xs font-semibold text-[#C5F36A] hover:underline"
-          >
-            Start analysis →
-          </NavLink>
-        </div>
-
+      <div className="mt-auto pt-8">
         <NavLink
           to="/settings"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm ${
+            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
               isActive
-                ? "bg-[#293128] text-[#C5F36A]"
-                : "text-[#A5ADA2] hover:bg-[#222823]"
+                ? "bg-accent/15 text-accent-strong"
+                : "text-text hover:bg-surface-2/60 hover:text-fg"
             }`
           }
         >
@@ -87,18 +78,44 @@ export default function Sidebar() {
           Settings
         </NavLink>
 
-        <div className="mt-5 border-t border-[#303630] pt-5">
-          <div className="flex items-center gap-3 px-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#394437] text-sm font-bold text-[#C5F36A]">
-              Y
+        <div className="mt-5 border-t border-border pt-5">
+          {auth.status === "signedIn" ? (
+            <div className="flex items-center gap-3 px-2">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-bold uppercase text-fg">
+                {label.charAt(0)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-fg" title={user?.email}>
+                  {label}
+                </p>
+                <p className="truncate text-xs text-muted">Synced to your account</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={signOut}
+                className="rounded-lg p-2 text-text transition hover:bg-surface-2 hover:text-fg"
+              >
+                <LogOut size={16} />
+              </button>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#E7EADF]">
-                Your Workspace
+          ) : (
+            <div className="px-2">
+              <Link
+                to="/login"
+                className="flex items-center gap-3 rounded-lg px-1 py-1 text-sm font-medium text-fg hover:underline"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2">
+                  <LogIn size={16} />
+                </span>
+                Sign in
+              </Link>
+              <p className="mt-2 text-xs leading-5 text-muted">
+                Signed out: history is kept only in this browser.
               </p>
-              <p className="text-xs text-[#858D84]">Free Plan</p>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </aside>
