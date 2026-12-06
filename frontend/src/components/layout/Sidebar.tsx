@@ -63,7 +63,7 @@ export default function Sidebar() {
             Improve your resume
           </p>
           <p className="mt-2 text-xs leading-5 text-[#929B90]">
-            Analyze your skills and identify opportunities for improvement.
+            Understand your resume, Identify your gaps, Improve your opportunities.
           </p>
           <NavLink
             to="/analyzer"
