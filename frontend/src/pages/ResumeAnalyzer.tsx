@@ -10,13 +10,19 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  LoaderCircle,
 } from "lucide-react";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
 const ALLOWED_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+
+// Node.js backend URL
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 export default function ResumeAnalyzer() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -25,12 +31,15 @@ export default function ResumeAnalyzer() {
   const [jobDescription, setJobDescription] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<unknown>(null);
 
   const handleFile = (selectedFile?: File) => {
     if (!selectedFile) return;
 
     setError("");
     setMessage("");
+    setAnalysisResult(null);
 
     const extension = selectedFile.name.split(".").pop()?.toLowerCase();
 
@@ -55,10 +64,14 @@ export default function ResumeAnalyzer() {
     setFile(selectedFile);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+
     setError("");
     setMessage("");
+    setAnalysisResult(null);
 
     if (!file) {
       setError("Please upload your resume first.");
@@ -70,9 +83,56 @@ export default function ResumeAnalyzer() {
       return;
     }
 
-    setMessage(
-      "Your inputs are ready. Backend integration will be added in the next milestone."
-    );
+    try {
+      setLoading(true);
+      setMessage("Uploading your resume and extracting information...");
+
+      // Create multipart form data
+      const formData = new FormData();
+
+      // IMPORTANT: Backend expects the field name "file"
+      formData.append("file", file);
+
+      // Send resume to Node.js backend
+      const response = await fetch(
+        `${API_URL}/api/v1/resume/parse`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Resume processing failed."
+        );
+      }
+
+      setAnalysisResult(result.data);
+      setMessage("Resume parsed successfully!");
+
+    } catch (err) {
+      console.error("Resume analysis error:", err);
+
+      if (err instanceof TypeError) {
+        setError(
+          "Unable to connect to the backend. Make sure your Node.js and Python servers are running."
+        );
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while processing your resume."
+        );
+      }
+
+      setMessage("");
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -85,6 +145,7 @@ export default function ResumeAnalyzer() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+
       {/* Page heading */}
       <section>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C5F36A]">
@@ -103,8 +164,10 @@ export default function ResumeAnalyzer() {
       </section>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+
         {/* Resume upload */}
         <section className="rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:p-8">
+
           <div className="mb-6 flex items-center gap-3">
             <div className="rounded-lg bg-[#293128] p-2.5 text-[#C5F36A]">
               <FileText size={20} />
@@ -114,6 +177,7 @@ export default function ResumeAnalyzer() {
               <h2 className="font-semibold text-[#F0F1E9]">
                 Upload your resume
               </h2>
+
               <p className="mt-1 text-xs text-[#858D84]">
                 Step 01 · Select your document
               </p>
@@ -153,6 +217,7 @@ export default function ResumeAnalyzer() {
             </button>
           ) : (
             <div className="flex items-center justify-between gap-4 rounded-xl border border-[#48513F] bg-[#252D24] p-4">
+
               <div className="flex min-w-0 items-center gap-3">
                 <div className="rounded-lg bg-[#303B2B] p-3 text-[#C5F36A]">
                   <FileCheck2 size={22} />
@@ -162,6 +227,7 @@ export default function ResumeAnalyzer() {
                   <p className="truncate text-sm font-medium text-[#F0F1E9]">
                     {file.name}
                   </p>
+
                   <p className="mt-1 text-xs text-[#929B90]">
                     {formatFileSize(file.size)} · Ready for analysis
                   </p>
@@ -171,18 +237,22 @@ export default function ResumeAnalyzer() {
               <button
                 type="button"
                 aria-label="Remove resume"
+                disabled={loading}
                 onClick={() => {
                   setFile(null);
                   setError("");
                   setMessage("");
+                  setAnalysisResult(null);
+
                   if (fileInputRef.current) {
                     fileInputRef.current.value = "";
                   }
                 }}
-                className="rounded-lg p-2 text-[#A5ADA2] hover:bg-[#402D29] hover:text-[#E5A08A]"
+                className="rounded-lg p-2 text-[#A5ADA2] hover:bg-[#402D29] hover:text-[#E5A08A] disabled:opacity-40"
               >
                 <X size={18} />
               </button>
+
             </div>
           )}
 
@@ -191,12 +261,16 @@ export default function ResumeAnalyzer() {
             type="file"
             accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="hidden"
-            onChange={(event) => handleFile(event.target.files?.[0])}
+            onChange={(event) =>
+              handleFile(event.target.files?.[0])
+            }
           />
+
         </section>
 
         {/* Job description */}
         <section className="rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:p-8">
+
           <div className="mb-6 flex items-center gap-3">
             <div className="rounded-lg bg-[#293128] p-2.5 text-[#C5F36A]">
               <BriefcaseBusiness size={20} />
@@ -206,6 +280,7 @@ export default function ResumeAnalyzer() {
               <h2 className="font-semibold text-[#F0F1E9]">
                 Job Description
               </h2>
+
               <p className="mt-1 text-xs text-[#858D84]">
                 Step 02 · Define your target role
               </p>
@@ -213,6 +288,7 @@ export default function ResumeAnalyzer() {
           </div>
 
           <div className="space-y-3">
+
             <label
               htmlFor="job-description"
               className="text-sm font-medium text-[#D7DCD2]"
@@ -223,15 +299,17 @@ export default function ResumeAnalyzer() {
             <textarea
               id="job-description"
               value={jobDescription}
+              disabled={loading}
               onChange={(event) => {
                 setJobDescription(event.target.value);
                 setError("");
                 setMessage("");
+                setAnalysisResult(null);
               }}
-              placeholder="Paste the job description here...
+              placeholder={`Paste the job description here...
 
 Example:
-We are looking for a React Developer with experience in JavaScript, TypeScript, REST APIs, Git, and responsive web development..."
+We are looking for a React Developer with experience in JavaScript, TypeScript, REST APIs, Git, and responsive web development...`}
               rows={10}
               className="w-full resize-y rounded-lg border border-[#41483F] bg-[#151A16] px-4 py-4 text-sm leading-6 text-[#E7EADF] outline-none placeholder:text-[#687267] transition focus:border-[#A8CE65]"
             />
@@ -243,8 +321,10 @@ We are looking for a React Developer with experience in JavaScript, TypeScript, 
                   : 0}{" "}
                 words
               </span>
+
               <span>Provide as much detail as possible</span>
             </div>
+
           </div>
         </section>
 
@@ -258,41 +338,84 @@ We are looking for a React Developer with experience in JavaScript, TypeScript, 
 
         {message && (
           <div className="flex items-start gap-3 rounded-lg border border-[#48513F] bg-[#252D24] p-4 text-sm text-[#C5F36A]">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+            {loading ? (
+              <LoaderCircle size={18} className="mt-0.5 shrink-0 animate-spin" />
+            ) : (
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+            )}
             {message}
           </div>
         )}
 
         {/* Analysis action */}
         <section className="flex flex-col justify-between gap-5 rounded-xl border border-[#343B32] bg-[#1B201C] p-6 sm:flex-row sm:items-center">
+
           <div>
             <div className="flex items-center gap-2">
               <Sparkles size={17} className="text-[#C5F36A]" />
+
               <h3 className="text-sm font-semibold text-[#F0F1E9]">
                 Ready to evaluate your resume?
               </h3>
             </div>
 
             <p className="mt-2 text-xs leading-5 text-[#858D84]">
-              Your resume and job description will be processed by the ATS
-              analysis engine.
+              Your resume will be processed by the ATS extraction engine.
             </p>
           </div>
 
           <button
             type="submit"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#C5F36A] px-6 py-3 text-sm font-semibold text-[#171A18] transition hover:bg-[#D5FF83]"
+            disabled={loading}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#C5F36A] px-6 py-3 text-sm font-semibold text-[#171A18] transition hover:bg-[#D5FF83] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Analyze Resume
-            <ArrowRight size={17} />
+            {loading ? (
+              <>
+                <LoaderCircle size={17} className="animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                Analyze Resume
+                <ArrowRight size={17} />
+              </>
+            )}
           </button>
+
         </section>
+
       </form>
 
+      {/* Parsed resume response */}
+      {analysisResult !== null && (
+        <section className="space-y-4 rounded-xl border border-[#48513F] bg-[#1B201C] p-6 sm:p-8">
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C5F36A]">
+              AI Engine Response
+            </p>
+
+            <h2 className="mt-2 text-xl font-semibold text-[#F0F1E9]">
+              Extracted Resume Data
+            </h2>
+
+            <p className="mt-2 text-sm text-[#929B90]">
+              Your resume has been successfully processed. The following
+              information was returned by the Python AI engine.
+            </p>
+          </div>
+
+          <pre className="max-h-150 overflow-auto rounded-lg border border-[#343B32] bg-[#111612] p-4 text-xs leading-6 text-[#C5F36A]">
+            {JSON.stringify(analysisResult, null, 2)}
+          </pre>
+
+        </section>
+      )}
+
       <p className="text-center text-xs text-[#737D72]">
-        Your documents are used for resume analysis. Actual processing and
-        storage will be connected through the backend.
+        Your documents are processed by the ATS.Lens backend.
       </p>
+
     </div>
   );
 }
