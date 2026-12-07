@@ -3,7 +3,8 @@ import type { ButtonHTMLAttributes } from "react";
 type Variant = "primary" | "outline" | "ghost" | "danger";
 
 const styles: Record<Variant, string> = {
-  primary: "bg-[#b82f68] text-white hover:bg-[#a3265b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+  // Keep the existing pink primary button in dark mode.
+  primary: "ats-primary-button bg-[#b82f68] text-white hover:bg-[#a3265b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
   outline: "border border-border-strong text-fg hover:border-fg hover:bg-surface-2",
   ghost: "text-text hover:bg-surface-2 hover:text-fg",
   danger: "border border-danger/50 text-danger hover:bg-danger/10",

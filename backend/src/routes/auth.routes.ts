@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { login, me, register } from "../controllers/auth.controller";
+import { changePassword, login, me, register, updateProfile } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 
 const router = Router();
@@ -7,5 +7,7 @@ const router = Router();
 router.post("/register", register);
 router.post("/login", login);
 router.get("/me", requireAuth, me);
+router.patch("/profile", requireAuth, updateProfile);
+router.post("/change-password", requireAuth, changePassword);
 
 export default router;

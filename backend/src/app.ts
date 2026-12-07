@@ -8,6 +8,7 @@ import resumeRoutes from "./routes/resume.routes";
 import analysisRoutes from "./routes/analysis.routes";
 import authRoutes from "./routes/auth.routes";
 import historyRoutes from "./routes/history.routes";
+import notificationRoutes from "./routes/notification.routes";
 import rateLimit from "express-rate-limit";
 
 export const app = express();
@@ -21,7 +22,7 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // API Routes
@@ -40,6 +41,7 @@ app.use(
   authRoutes
 );
 app.use("/api/v1/analyses", historyRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1", analysisRoutes);
 
 // Root route

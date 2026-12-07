@@ -59,10 +59,11 @@ export const analyzeFull = async (req: Request, res: Response) => {
     // Signed-in users get the analysis saved server-side. A storage failure
     // must not lose the result: the client then keeps it in local history.
     let analysisId: string | null = null;
-    if (req.userId) {
+    const userId = req.userId;
+    if (userId) {
       try {
         const saved = await getStore().createAnalysis({
-          userId: req.userId,
+          userId,
           filename: req.file.originalname,
           jobTitle: guessJobTitle(jobDescription),
           jobDescription,
@@ -70,6 +71,18 @@ export const analyzeFull = async (req: Request, res: Response) => {
           data: result.data,
         });
         analysisId = saved.id;
+        try {
+          const score = Number(result.data?.score?.ats_score ?? 0);
+          await getStore().createNotification({
+            userId,
+            type: "analysis",
+            title: "Resume analysis complete",
+            message: `Your resume "${req.file.originalname}" was analyzed with an ATS score of ${score}%.`,
+            link: `/results/${saved.id}`,
+          });
+        } catch (notificationError) {
+          console.error("Creating analysis notification failed:", notificationError instanceof Error ? notificationError.name : "unknown");
+        }
       } catch (error) {
         console.error("Saving analysis failed:", error instanceof Error ? error.name : "unknown");
       }

@@ -6,6 +6,7 @@ import {
   NewAnalysis,
   Store,
   UserRecord,
+  NotificationRecord,
 } from "./types";
 
 /**
@@ -42,6 +43,28 @@ export class PrismaStore implements Store {
 
   findUserById(id: string) {
     return this.prisma.user.findUnique({ where: { id } }) as Promise<UserRecord | null>;
+  }
+
+  updateUser(id: string, input: { name?: string | null; avatarData?: string | null; passwordHash?: string }) {
+    return this.prisma.user.update({ where: { id }, data: input }) as Promise<UserRecord>;
+  }
+
+  createNotification(input: { userId: string; type: string; title: string; message: string; link?: string | null }) {
+    return this.prisma.notification.create({ data: input }) as Promise<NotificationRecord>;
+  }
+
+  listNotifications(userId: string) {
+    return this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 100 }) as Promise<NotificationRecord[]>;
+  }
+
+  async markNotificationRead(userId: string, id: string) {
+    const result = await this.prisma.notification.updateMany({ where: { id, userId, readAt: null }, data: { readAt: new Date() } });
+    return result.count > 0;
+  }
+
+  async markAllNotificationsRead(userId: string) {
+    const result = await this.prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+    return result.count as number;
   }
 
   createAnalysis(input: NewAnalysis) {

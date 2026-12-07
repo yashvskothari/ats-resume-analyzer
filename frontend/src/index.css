@@ -103,6 +103,20 @@ button:not(:disabled) {
   color-scheme: light;
 }
 
+/* Softer primary action in light mode; dark-mode pink remains unchanged. */
+:root[data-theme="light"] .ats-primary-button {
+  background-color: #356b66;
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .ats-primary-button:hover:not(:disabled) {
+  background-color: #2c5c57;
+}
+
+:root[data-theme="light"] .ats-primary-button:focus-visible {
+  outline-color: #356b66;
+}
+
 :root[data-theme="light"] ::selection {
   color: #000;
 }

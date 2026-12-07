@@ -6,6 +6,7 @@ import JobDescription from "./pages/JobDescription";
 import AnalysisResults from "./pages/AnalysisResults";
 import History from "./pages/History";
 import Settings from "./pages/Settings";
+import About from "./pages/About";
 import Login from "./pages/Login";
 
 function NotFound() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/results/:id" element={<AnalysisResults />} />
           <Route path="/history" element={<History />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<NotFound />} />
         </Route>

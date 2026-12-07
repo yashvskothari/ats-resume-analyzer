@@ -27,3 +27,12 @@ export async function fetchMe(): Promise<AuthUser> {
   const { data } = await api.get("/api/v1/auth/me");
   return data.data.user;
 }
+
+export async function updateProfile(input: { name?: string; avatarData?: string | null }): Promise<AuthUser> {
+  const { data } = await api.patch("/api/v1/auth/profile", input);
+  return data.data.user as AuthUser;
+}
+
+export async function changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+  await api.post("/api/v1/auth/change-password", input);
+}

@@ -85,3 +85,7 @@ export function signOut() {
   saveToken(null);
   set({ status: "signedOut", user: null });
 }
+
+export function updateAuthUser(user: AuthUser) {
+  if (state.status === "signedIn") set({ ...state, user });
+}
