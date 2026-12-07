@@ -1,4 +1,3 @@
-
 fastapi
 uvicorn[standard]
 pymupdf
@@ -6,3 +5,7 @@ python-docx
 python-multipart
 pydantic
 email-validator
+spacy
+scikit-learn
+# python -m spacy download en_core_web_sm
+# optional semantic backend (needs HuggingFace access): sentence-transformers

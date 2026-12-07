@@ -25,7 +25,7 @@ def extract_years_of_experience(text):
         return []
 
     patterns = [
-        r"\b(\d+(?:\.\d+)?)\s*\+?\s*years?\s+"
+        r"\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+"
         r"(?:of\s+)?(?:professional\s+)?experience\b",
 
         r"\bexperience\s+of\s+(\d+(?:\.\d+)?)\s*\+?\s*years?\b",
@@ -95,6 +95,22 @@ def match_experience(resume_data, jd_analysis):
                 "evidence": evidence["text"]
             })
 
+    # Years computed from the dates of the experience entries.
+    computed_years = get_value(
+        resume_data,
+        "total_experience_years"
+    )
+
+    if isinstance(computed_years, (int, float)) and computed_years > 0:
+        detected_years.append({
+            "years": float(computed_years),
+            "source": "employment_dates",
+            "evidence": (
+                "Calculated from the employment date ranges "
+                "(overlaps counted once)."
+            )
+        })
+
     required_years = get_value(
         jd_analysis,
         "minimum_years_experience"
@@ -116,21 +132,21 @@ def match_experience(resume_data, jd_analysis):
     elif candidate_years is None:
         status = "unknown"
         message = (
-            "The resume does not explicitly state "
-            "the total years of experience."
+            "No years of experience could be stated or "
+            "calculated from the resume."
         )
 
     elif candidate_years >= required_years:
         status = "meets_requirement"
         message = (
-            "The resume explicitly states enough years "
-            "of experience to meet the requirement."
+            "The resume's stated or date-derived experience "
+            "meets the requirement."
         )
 
     else:
         status = "below_requirement"
         message = (
-            "The explicitly stated experience is below "
+            "The stated or date-derived experience is below "
             "the job's minimum requirement."
         )
 

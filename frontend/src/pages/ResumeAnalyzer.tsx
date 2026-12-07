@@ -347,7 +347,7 @@ We are looking for a React Developer with experience in JavaScript, TypeScript, 
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-fg px-6 py-3 text-sm font-semibold text-bg transition hover:bg-fg/90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#b82f68] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#a3265b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <>

@@ -1,6 +1,24 @@
 
 import re
 
+ACTION_VERBS = (
+    "built", "developed", "designed", "created", "implemented", "engineered",
+    "integrated", "deployed", "used", "using", "achieved", "improved",
+    "reduced", "increased", "led", "managed", "automated", "optimized",
+    "optimised", "wrote", "worked", "added", "analyzed", "analysed",
+    "trained", "tested", "configured", "migrated", "launched", "delivered",
+    "a ", "an ", "the ", "this ", "it ", "applied", "leveraged", "enabled",
+)
+
+
+def _looks_like_description(line):
+    lower = line.lower()
+    return (
+        lower.startswith(ACTION_VERBS)
+        or line.endswith((".", ";"))
+        or len(line.split()) > 12
+    )
+
 
 def extract_projects(project_text: str):
     """
@@ -30,6 +48,7 @@ def extract_projects(project_text: str):
         # new project heading.
         is_heading = (
             cleaned == line
+            and not (current_project and _looks_like_description(cleaned))
             and len(cleaned) <= 100
             and not cleaned.lower().startswith(
                 ("about:", "features:", "tech stack:", "outcome:")

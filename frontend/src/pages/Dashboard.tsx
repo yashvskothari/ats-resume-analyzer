@@ -38,7 +38,7 @@ export default function Dashboard() {
 
         <button
           onClick={() => navigate("/analyzer")}
-          className="flex items-center justify-center gap-2 rounded-lg bg-fg px-5 py-3 text-sm font-semibold text-bg transition hover:bg-fg/90"
+          className="flex items-center justify-center gap-2 rounded-lg bg-[#b82f68] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a3265b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Plus size={17} />
           New Analysis

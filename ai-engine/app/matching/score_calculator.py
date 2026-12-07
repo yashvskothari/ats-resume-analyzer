@@ -4,7 +4,8 @@ def calculate_ats_score(
     experience_matching,
     project_score=None,
     education_score=None,
-    keyword_score=None
+    keyword_score=None,
+    semantic_score=None
 ):
     """
     Calculate a deterministic, weighted ATS score.
@@ -17,11 +18,12 @@ def calculate_ats_score(
     """
 
     weights = {
-        "technical_skills": 40,
-        "experience": 25,
+        "technical_skills": 35,
+        "experience": 20,
         "projects": 15,
         "education": 10,
-        "certifications_keywords": 10
+        "certifications_keywords": 10,
+        "semantic_similarity": 10
     }
 
     components = {}
@@ -87,7 +89,8 @@ def calculate_ats_score(
     optional_components = {
         "projects": project_score,
         "education": education_score,
-        "certifications_keywords": keyword_score
+        "certifications_keywords": keyword_score,
+        "semantic_similarity": semantic_score
     }
 
     for name, score in optional_components.items():

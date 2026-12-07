@@ -2,57 +2,11 @@
 import re
 
 
-# Technical skills and their commonly used variations.
-# Keep canonical names consistent with the resume extractor.
-SKILL_ALIASES = {
-    "Python": ["python"],
-    "Java": ["java"],
-    "C": ["c programming"],
-    "C++": ["c++"],
-    "JavaScript": ["javascript", "js"],
-    "TypeScript": ["typescript"],
-    "React": ["react", "react.js", "reactjs"],
-    "Node.js": ["node.js", "nodejs"],
-    "Express.js": ["express.js", "express"],
-    "HTML": ["html", "html5"],
-    "CSS": ["css", "css3"],
-    "Tailwind CSS": ["tailwind css", "tailwind"],
-    "SQL": ["sql"],
-    "MySQL": ["mysql"],
-    "PostgreSQL": ["postgresql", "postgres"],
-    "MongoDB": ["mongodb"],
-    "Prisma": ["prisma"],
-    "Git": ["git"],
-    "GitHub": ["github"],
-    "Docker": ["docker"],
-    "AWS": ["aws", "amazon web services"],
-    "Machine Learning": ["machine learning"],
-    "Deep Learning": ["deep learning"],
-    "Artificial Intelligence": [
-        "artificial intelligence",
-        "ai"
-    ],
-    "Data Structures": ["data structures"],
-    "Algorithms": ["algorithms"],
-    "REST API": ["rest api", "restful api"],
-    "Redux": ["redux"],
-    "FastAPI": ["fastapi"],
-    "Django": ["django"],
-    "Flask": ["flask"],
-    "TensorFlow": ["tensorflow"],
-    "PyTorch": ["pytorch"],
-    "Socket.io": ["socket.io"],
-    "Power BI": ["power bi"],
-    "DAX": ["dax"],
-    "Power Query": ["power query"],
-    "Salesforce": ["salesforce"],
-    "JWT": ["jwt"],
-    "Figma": ["figma"],
-    "Clerk": ["clerk"],
-    "Vercel": ["vercel"],
-    "EmailJS": ["emailjs"],
-    "Jupyter Notebook": ["jupyter notebook"]
-}
+# Skill names/aliases live in one shared taxonomy (also used by the resume
+# extractor and the matcher) so every module spells a skill the same way.
+from app.nlp.skills_taxonomy import (  # noqa: E402
+    find_skill_occurrences as _taxonomy_occurrences,
+)
 
 
 REQUIRED_INDICATORS = [
@@ -106,47 +60,36 @@ def normalize_text(text: str) -> str:
 
 
 def find_skill_occurrences(text: str):
-    """
-    Find recognized technical skills in the job description.
+    """Find recognized technical skills in the job description.
 
     Returns canonical skill names and their text positions.
     """
-    occurrences = []
+    return _taxonomy_occurrences(text)
 
-    for canonical, aliases in SKILL_ALIASES.items():
-        for alias in aliases:
-            pattern = (
-                r"(?<![a-z0-9+#])"
-                + re.escape(alias)
-                + r"(?![a-z0-9+#])"
-            )
 
-            for match in re.finditer(
-                pattern,
-                text,
-                re.IGNORECASE
-            ):
-                occurrences.append({
-                    "skill": canonical,
-                    "start": match.start(),
-                    "end": match.end()
-                })
+def find_section_heading(text: str, position: int):
+    """Return the closest preceding heading-like line (lower-cased).
 
-    # Remove duplicate matches for the same skill.
-    unique = {}
+    A heading is a short line ending with ':' or a short line without
+    bullet markers/sentence punctuation that is followed by bullet items.
+    """
+    lines = text[:position].split("\n")
 
-    for item in occurrences:
-        key = (
-            item["skill"],
-            item["start"],
-            item["end"]
-        )
-        unique[key] = item
+    # The line containing the skill itself is never its own heading.
+    for line in reversed(lines[:-1]):
+        cleaned = line.strip()
 
-    return sorted(
-        unique.values(),
-        key=lambda item: item["start"]
-    )
+        if not cleaned:
+            continue
+
+        is_bullet = cleaned[0] in "-*•▪"
+
+        if not is_bullet and (
+            cleaned.endswith(":") or len(cleaned.split()) <= 4
+        ):
+            return cleaned.lower()
+
+    return None
 
 
 def classify_skill(text: str, occurrence: dict) -> str:
@@ -197,28 +140,58 @@ def classify_skill(text: str, occurrence: dict) -> str:
     ):
         return "required"
 
-    # If no explicit classification is found, keep it
-    # in the general skills list only.
+    # No indicator in the sentence itself: use the nearest
+    # preceding section heading (e.g. "Requirements:").
+    heading = find_section_heading(text, start)
+
+    if heading:
+        if any(i in heading for i in PREFERRED_INDICATORS):
+            return "preferred"
+
+        if any(i in heading for i in REQUIRED_INDICATORS):
+            return "required"
+
     return "unspecified"
 
 
-def extract_experience_requirement(text: str):
-    """Extract an explicitly stated minimum experience requirement."""
-    patterns = [
-        r"\b(\d+)\s*\+?\s*years?\s+of\s+experience\b",
-        r"\bminimum\s+of\s+(\d+)\s*\+?\s*years?\b",
-        r"\bat\s+least\s+(\d+)\s*\+?\s*years?\b"
-    ]
+_YEARS = re.compile(
+    r"(\d{1,2})(?:\s*(?:\+|-|–|—|to)\s*(\d{1,2}))?\s*\+?\s*(?:years?|yrs?)\b",
+    re.IGNORECASE,
+)
+_EXPERIENCE_CONTEXT = re.compile(
+    r"experience|expertise|exp\b|hands-on|background|proficien|working|"
+    r"track record|worked|professional",
+    re.IGNORECASE,
+)
+_NOT_EXPERIENCE = re.compile(
+    r"years?\s+old|years?\s+of\s+age|year[- ]over[- ]year|"
+    r"in\s+business|since\s+\d{4}",
+    re.IGNORECASE,
+)
 
+
+def extract_experience_requirement(text: str):
+    """Extract the minimum years of experience a job asks for.
+
+    Understands "3+ years experience", "3-5 years of experience",
+    "minimum of 2 years", "at least 4 yrs", "experience: 5 years".
+    For ranges the lower bound is the requirement. When several different
+    requirements are listed the smallest is used (the baseline to apply).
+    """
     matches = []
 
-    for pattern in patterns:
-        for match in re.finditer(
-            pattern,
-            text,
-            re.IGNORECASE
-        ):
-            matches.append(int(match.group(1)))
+    for line in text.splitlines():
+        if not line.strip() or _NOT_EXPERIENCE.search(line):
+            continue
+
+        has_context = bool(_EXPERIENCE_CONTEXT.search(line))
+
+        for match in _YEARS.finditer(line):
+            before = line[max(0, match.start() - 25):match.start()].lower()
+            explicit = bool(re.search(r"(minimum|min\.?|at least)\s+(of\s+)?$", before))
+
+            if has_context or explicit:
+                matches.append(int(match.group(1)))
 
     return min(matches) if matches else None
 
@@ -302,6 +275,7 @@ def analyze_job_description(job_description: str):
     all_skills = []
     required_skills = []
     preferred_skills = []
+    unspecified_skills = []
 
     for occurrence in occurrences:
         skill = occurrence["skill"]
@@ -322,6 +296,19 @@ def analyze_job_description(job_description: str):
         ):
             preferred_skills.append(skill)
 
+        elif classification == "unspecified":
+            if skill not in unspecified_skills:
+                unspecified_skills.append(skill)
+
+    # Skills the JD mentions without any qualifier are treated as
+    # required (most JDs list their stack without labelling it).
+    inferred_required = [
+        skill for skill in unspecified_skills
+        if skill not in required_skills
+        and skill not in preferred_skills
+    ]
+    required_skills.extend(inferred_required)
+
     # Do not list a skill in both categories.
     preferred_skills = [
         skill
@@ -337,6 +324,7 @@ def analyze_job_description(job_description: str):
         "required_skills": required_skills,
         "preferred_skills": preferred_skills,
         "all_skills": all_skills,
+        "inferred_required_skills": inferred_required,
         "minimum_years_experience": (
             extract_experience_requirement(text)
         ),

@@ -240,8 +240,16 @@ Activate it on Windows PowerShell:
 Install Python dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
+python -m spacy download en_core_web_sm
 ```
+
+If the spaCy download is blocked, install the `en_core_web_sm` wheel from the
+`explosion/spacy-models` GitHub releases instead. Run the tests with `pytest`.
+
+Optional: set `SEMANTIC_BACKEND=transformer` (and `pip install sentence-transformers`)
+to use the Sentence-Transformers model instead of the default TF-IDF similarity.
+This needs network access to huggingface.co and has not been tuned yet.
 
 Start the FastAPI server:
 
@@ -275,14 +283,54 @@ http://127.0.0.1:8000/docs
 | POST | `/api/v1/analyze` | Full pipeline: parse + match + score + recommendations |
 | GET | `/api/v1/health` | Check service health |
 
-The Node.js backend (port 5000) exposes `/api/v1/analyze` (multipart: `file`, `jobDescription`), `/api/v1/job/analyze`, `/api/v1/match` and `/api/health`, and proxies them to the AI engine.
+The Node.js backend (port 5000) proxies the analysis routes to the AI engine and adds accounts and history:
 
----|---|---|
-| POST | `/api/v1/job/analyze` | Analyze a job description |
-| POST | `/api/v1/match` | Compare resume and job requirements |
-| GET | `/api/v1/health` | Check service health |
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/api/v1/analyze` | optional | multipart `file` (PDF/DOCX) + `jobDescription`. When a valid bearer token is sent the result is saved and `analysisId` is returned |
+| POST | `/api/v1/job/analyze` | no | Analyze a job description |
+| POST | `/api/v1/match` | no | Match parsed resume data against a job description |
+| POST | `/api/v1/auth/register` | no | `email`, `password` (8+ chars), optional `name`; returns `token` and `user` |
+| POST | `/api/v1/auth/login` | no | Returns `token` and `user` |
+| GET | `/api/v1/auth/me` | yes | Current user |
+| GET | `/api/v1/analyses` | yes | List your saved analyses (summaries) |
+| GET | `/api/v1/analyses/:id` | yes | One full analysis plus its job description |
+| DELETE | `/api/v1/analyses/:id` | yes | Delete one analysis |
+| DELETE | `/api/v1/analyses` | yes | Delete all of your analyses |
+| GET | `/api/health` | no | Backend and AI engine status |
 
-Planned endpoints are subject to implementation and may change.
+### Analysis response fields
+
+`data` contains `resume`, `job_analysis`, `skill_matching`, `experience_matching`, `score`, `recommendations` and:
+
+- `semantic_analysis` (or `null`): `backend` (`tfidf` or `transformer`), `semantic_score`, `best_aligned` / `weakest_aligned` (requirement, closest resume line, similarity, calibrated score).
+- `keyword_analysis` (or `null`): `phrases`, `matched`, `missing`, `coverage_percentage`.
+- `resume.experience_entries`: title, company, dates, duration, bullets; `resume.total_experience_years`; `resume.additional_skills` (listed skills outside the taxonomy, not scored).
+
+Score weights: skills 35, experience 20, projects 15, education 10, keywords 10, semantic 10.
+
+### Backend setup
+
+```bash
+cd backend
+cp .env.example .env      # set JWT_SECRET (openssl rand -hex 32)
+npm install
+npm run dev               # or: npm run build && npm start
+npm test                  # Vitest + supertest
+```
+
+Without `DATABASE_URL` the API uses a non-persistent in-memory store (development only). For PostgreSQL set `DATABASE_URL`, then run `npx prisma generate && npx prisma migrate deploy`.
+The frontend keeps a local (browser) history for signed-out use and as an offline fallback.
+
+### Docker
+
+```bash
+export JWT_SECRET=$(openssl rand -hex 32)
+docker compose up --build
+```
+
+Frontend: http://localhost:8080 · backend: http://localhost:5000 · AI engine: http://localhost:8000.
+(The Docker files have not been built or run by the author yet; see HANDOFF.md.)
 
 ---
 
@@ -299,13 +347,14 @@ Planned endpoints are subject to implementation and may change.
 - [x] Integrate frontend with backend.
 - [x] Integrate Node.js with Python AI engine.
 - [x] Develop Job Description Analyzer.
-- [ ] Integrate spaCy NLP.
-- [ ] Integrate TF-IDF and Sentence Transformers.
+- [x] Integrate spaCy NLP.
+- [x] TF-IDF similarity (default). [ ] Sentence Transformers: code present, untested/untuned (needs huggingface.co).
 - [x] Develop ATS Matching Engine.
 - [x] Implement scoring and explainability.
-- [ ] Integrate PostgreSQL and Prisma.
-- [ ] Implement user authentication and analysis history.
-- [ ] Testing and deployment.
+- [x] Integrate PostgreSQL and Prisma (schema, migration and store written; Prisma client path not yet run end to end).
+- [x] Implement user authentication (JWT) and per-user analysis history.
+- [x] Backend tests (Vitest + supertest), Dockerfiles, docker-compose and CI added.
+- [ ] Verify Docker images and CI on a machine with Docker / GitHub.
 
 ---
 

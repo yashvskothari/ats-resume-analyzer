@@ -14,13 +14,16 @@
 ## NOT verified
 - Prisma client path (`PrismaStore`): never executed. `binaries.prisma.sh` is blocked in the sandbox, so `prisma generate` failed. Run `npx prisma generate && npx prisma migrate deploy` with network and test. The migration SQL is hand-written; compare with `prisma migrate diff`.
 - Real Sentence-Transformers backend: huggingface.co unreachable from sandbox. TF-IDF fallback unchanged; calibration in app/nlp/semantic.py untuned.
-- Backend `tsc --noEmit` was not re-run after renaming vitest.config.ts to .mts.
+- Dockerfiles, docker-compose.yml and .github/workflows/ci.yml are written but NEVER built/run (no Docker or GitHub Actions in the sandbox). The backend image runs `prisma generate` and `prisma migrate deploy`, which are also unverified.
 
 ## Remaining
-1. Dockerfiles + docker-compose (postgres, ai-engine, backend, frontend) and GitHub Actions CI (pytest, backend build+test, frontend lint+build). Not written.
-2. README.md update: spaCy model step, new response fields (semantic_analysis, keyword_analysis, experience_entries, additional_skills, total_experience_years, analysisId), auth/history endpoints, JWT_SECRET/DATABASE_URL, roadmap checkboxes. Not done.
-3. Test Sentence-Transformers (SEMANTIC_BACKEND=transformer, all-MiniLM-L6-v2) and tune calibration.
+1. Build and run the Docker images / compose stack; confirm CI passes on GitHub.
+2. Test Sentence-Transformers (SEMANTIC_BACKEND=transformer, all-MiniLM-L6-v2) with network access and tune calibration in app/nlp/semantic.py.
+3. Run the Prisma store end to end (generate, migrate deploy, then register/analyze/list against Postgres).
 4. Known issues: best/weakest aligned lists overlap for short JDs (de-duplicate); wrapped PDF bullet lines can lose their continuation in experience bullets; "AI replies" yields an "Artificial Intelligence" skill; header search box and bell are dead placeholders.
+
+## README
+README.md was updated (spaCy step, response fields, auth/history endpoints, Docker, roadmap).
 
 ## Run
 Backend needs `JWT_SECRET` (see backend/.env.example). Leave DATABASE_URL empty for the non-persistent in-memory store.

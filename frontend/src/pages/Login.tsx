@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import { signIn, signUp, useAuth } from "../auth/authStore";
@@ -15,6 +15,7 @@ export default function Login() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -58,14 +59,20 @@ export default function Login() {
           </div>
           <div>
             <label htmlFor="password" className="text-sm font-medium text-fg">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              className={inputCls}
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                className={`${inputCls} pr-12`}
+              />
+              <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 rounded-md p-1 text-muted hover:text-fg">
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {mode === "signin" && <div className="mt-2 text-right"><button type="button" onClick={() => setError("Password reset will be available after email service configuration.")} className="text-xs font-medium text-accent-strong hover:underline">Forgot password?</button></div>}
             {mode === "signup" && <p className="mt-1 text-xs text-muted">At least 8 characters.</p>}
           </div>
 

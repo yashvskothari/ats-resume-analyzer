@@ -1,7 +1,5 @@
 
-import re
-
-from app.analyzers.jd_analyzer import SKILL_ALIASES
+from app.nlp.skills_taxonomy import SKILL_ALIASES
 
 
 def get_value(data, key, default=None):

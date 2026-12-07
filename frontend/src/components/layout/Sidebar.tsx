@@ -18,18 +18,18 @@ const navigation = [
   { name: "Analysis History", path: "/history", icon: History },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   const auth = useAuth();
   const user = auth.user;
   const label = user?.name || user?.email || "Signed in";
 
   return (
     <aside className="flex min-h-full w-64 shrink-0 flex-col border-r border-border bg-surface px-5 py-6">
-      <div className="mb-12 flex items-center gap-3 px-2">
+      <div className={`mb-12 flex items-center gap-3 px-2 ${collapsed ? "justify-center" : ""}`} title="ATS-Lens">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fg text-bg">
           <FileText size={22} strokeWidth={2.5} />
         </div>
-        <div>
+        <div className={collapsed ? "hidden" : "block"}>
           <h1 className="text-lg font-bold tracking-tight text-fg">
             ATS<span className="text-accent">-</span>Lens
           </h1>
@@ -39,9 +39,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
-        Workspace
-      </p>
+      {!collapsed && <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Workspace</p>}
 
       <nav className="flex flex-col gap-1">
         {navigation.map(({ name, path, icon: Icon }) => (
@@ -50,7 +48,7 @@ export default function Sidebar() {
             to={path}
             end={path === "/"}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+              `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${collapsed ? "justify-center" : ""} ${
                 isActive
                   ? "bg-accent/15 text-accent-strong"
                   : "text-text hover:bg-surface-2/60 hover:text-fg"
@@ -58,16 +56,17 @@ export default function Sidebar() {
             }
           >
             <Icon size={18} />
-            {name}
+            {!collapsed && name}
           </NavLink>
         ))}
       </nav>
 
       <div className="mt-auto pt-8">
         <NavLink
+          title={collapsed ? "Settings" : undefined}
           to="/settings"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
+            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${collapsed ? "justify-center" : ""} ${
               isActive
                 ? "bg-accent/15 text-accent-strong"
                 : "text-text hover:bg-surface-2/60 hover:text-fg"
@@ -75,16 +74,16 @@ export default function Sidebar() {
           }
         >
           <Settings size={18} />
-          Settings
+          {!collapsed && "Settings"}
         </NavLink>
 
         <div className="mt-5 border-t border-border pt-5">
           {auth.status === "signedIn" ? (
-            <div className="flex items-center gap-3 px-2">
+            <div className={`flex items-center gap-3 px-2 ${collapsed ? "flex-col" : ""}`}>
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-bold uppercase text-fg">
                 {label.charAt(0)}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className={`${collapsed ? "hidden" : "min-w-0 flex-1"}`}>
                 <p className="truncate text-sm font-medium text-fg" title={user?.email}>
                   {label}
                 </p>
